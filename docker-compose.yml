@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  # --- BACKEND SERVER 1 ---
+  backend-1:
+    image: httpd:2.4-alpine # Use a tiny, official Apache web server image
+    volumes:
+      # Mount the contents of our local backend-1 folder into the server's web root
+      - ./backend-1:/usr/local/apache2/htdocs/
+    expose:
+      - "80" # Expose port 80 internally
+
+  # --- BACKEND SERVER 2 ---
+  backend-2:
+    image: httpd:2.4-alpine # Use the same Apache web server image
+    volumes:
+      - ./backend-2:/usr/local/apache2/htdocs/
+    expose:
+      - "80"
+
+  # --- HAProxy LOAD BALANCER ---
+  haproxy:
+    image: haproxytech/haproxy-alpine:latest # Use an official HAProxy image
+    volumes:
+      # Mount our haproxy.cfg into the container where HAProxy looks for it
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      # Map container port 80 to your computer's port 80 (for web traffic)
+      - "80:80"
+      # Map container port 8404 to your computer's port 8404 (for the stats page)
+      - "8404:8404"
+    depends_on:
+      - backend-1
+      - backend-2
